@@ -145,6 +145,7 @@ class ContactRepository:
         handle_pattern = f"%{normalized_handle_query}%" if normalized_handle_query else pattern
         return (
             statement.outerjoin(ContactAliasModel)
+            .outerjoin(ContactMethodModel)
             .where(
                 or_(
                     ContactModel.handle.ilike(handle_pattern),
@@ -152,6 +153,7 @@ class ContactRepository:
                     ContactModel.nickname.ilike(pattern),
                     ContactModel.company.ilike(pattern),
                     ContactAliasModel.normalized_alias.ilike(pattern),
+                    ContactMethodModel.value.ilike(pattern),
                 )
             )
             .distinct()

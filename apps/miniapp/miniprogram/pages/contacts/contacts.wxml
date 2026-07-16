@@ -19,6 +19,35 @@
     </view>
   </view>
 
+  <view class="contact-sort-tabs" role="tablist">
+    <view
+      wx:for="{{sortOptions}}"
+      wx:key="mode"
+      class="contact-sort-tab pressable {{sortMode === item.mode ? 'active' : ''}}"
+      data-mode="{{item.mode}}"
+      bindtap="onChangeSort"
+      hover-class="contact-sort-tab-hover"
+      role="tab"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <scroll-view wx:if="{{companyFilters.length > 1}}" class="company-filter-scroll" scroll-x enable-flex>
+    <view class="company-filter-row">
+      <view
+        wx:for="{{companyFilters}}"
+        wx:key="label"
+        class="company-filter-chip pressable {{companyFilter === item.label ? 'active' : ''}}"
+        data-company="{{item.label}}"
+        bindtap="onSelectCompany"
+        hover-class="company-filter-chip-hover"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </scroll-view>
+
   <view wx:if="{{loading && !loaded}}" class="loading-state">
     <view class="meta">加载中…</view>
   </view>

@@ -9,8 +9,8 @@ import { todoPageThemeData } from '../../lib/theme';
 
 const DURATION_MINUTES = [30, 60, 90] as const;
 const DURATION_LABELS = ['30 分钟', '60 分钟', '90 分钟'];
-const SORT_LABELS = ['按姓名', '按列表顺序'];
-const SORT_MODES = ['name', 'updated'] as const;
+const SORT_LABELS = ['智能', '姓名', '公司'];
+const SORT_MODES = ['smart', 'name', 'company'] as const;
 
 Page({
   data: {
@@ -135,7 +135,7 @@ Page({
 
   onSortChange(e: { detail: { value: number } }) {
     const index = Number(e.detail.value) || 0;
-    const mode = SORT_MODES[index] ?? 'name';
+    const mode = SORT_MODES[index] ?? 'smart';
     this.setData({ sortIndex: index });
     this.saveContactsPatch({ sortMode: mode });
   },

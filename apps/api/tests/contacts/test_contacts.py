@@ -119,6 +119,29 @@ def test_contact_search_matches_normalized_handle(client: TestClient) -> None:
     assert any(item["id"] == contact["id"] for item in items)
 
 
+def test_contact_search_matches_contact_method_values(client: TestClient) -> None:
+    create_response = client.post(
+        "/v1/contacts",
+        json={
+            "displayName": "联系方式搜索联系人",
+            "methods": [
+                {"type": "email", "value": "method-search@example.com", "isPrimary": True},
+                {"type": "phone", "value": "13900001111"},
+            ],
+        },
+    )
+    assert create_response.status_code == 201
+    contact = create_response.json()["data"]["contact"]
+
+    email_search = client.get("/v1/contacts", params={"q": "method-search@example.com"})
+    assert email_search.status_code == 200
+    assert any(item["id"] == contact["id"] for item in email_search.json()["data"]["items"])
+
+    phone_search = client.get("/v1/contacts", params={"q": "13900001111"})
+    assert phone_search.status_code == 200
+    assert any(item["id"] == contact["id"] for item in phone_search.json()["data"]["items"])
+
+
 def test_contact_list_returns_all_contacts_without_limit(client: TestClient) -> None:
     for index in range(25):
         response = client.post(

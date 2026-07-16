@@ -5,3 +5,41 @@
 .submit {
   margin-top: 16rpx;
 }
+
+.suggestion-row {
+  gap: 12rpx;
+  padding-top: 16rpx;
+  padding-bottom: 18rpx;
+}
+
+.suggestion-label {
+  color: var(--todo-text-subtle);
+  font-size: 24rpx;
+}
+
+.suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.suggestion-chip {
+  max-width: 280rpx;
+  overflow: hidden;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--todo-fill-neutral-12);
+  color: var(--todo-text-secondary);
+  font-size: 24rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.suggestion-chip.active {
+  background: var(--todo-fill-primary-12);
+  color: var(--todo-primary);
+}
+
+.suggestion-chip-hover {
+  opacity: 0.86;
+}

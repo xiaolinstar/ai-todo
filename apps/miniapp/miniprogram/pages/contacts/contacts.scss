@@ -11,3 +11,68 @@
 .contact-swipe-content .avatar {
   flex-shrink: 0;
 }
+
+.contact-sort-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4rpx;
+  margin: 0 0 16rpx;
+  padding: 4rpx;
+  border-radius: 999rpx;
+  background: var(--todo-fill-neutral-12);
+}
+
+.contact-sort-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56rpx;
+  border-radius: 999rpx;
+  color: var(--todo-text-secondary);
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.contact-sort-tab.active {
+  background: var(--todo-surface);
+  color: var(--todo-text-primary);
+  box-shadow: var(--todo-shadow-card-strong);
+}
+
+.contact-sort-tab-hover {
+  opacity: 0.86;
+}
+
+.company-filter-scroll {
+  width: 100%;
+  margin-bottom: 20rpx;
+  white-space: nowrap;
+}
+
+.company-filter-row {
+  display: flex;
+  gap: 12rpx;
+  min-width: 100%;
+}
+
+.company-filter-chip {
+  flex: 0 0 auto;
+  max-width: 260rpx;
+  overflow: hidden;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--todo-surface);
+  color: var(--todo-text-secondary);
+  font-size: 24rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.company-filter-chip.active {
+  background: var(--todo-fill-primary-12);
+  color: var(--todo-primary);
+}
+
+.company-filter-chip-hover {
+  opacity: 0.86;
+}

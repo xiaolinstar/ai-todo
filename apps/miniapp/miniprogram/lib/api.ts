@@ -34,6 +34,7 @@ export interface ContactSummary {
   displayName: string;
   nickname?: string;
   company?: string;
+  title?: string;
   primaryEmail?: string;
   primaryPhone?: string;
 }

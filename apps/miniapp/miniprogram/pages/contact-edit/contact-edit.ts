@@ -1,5 +1,6 @@
 import { handleApiError } from '../../lib/error-handler';
-import { fetchContact, updateContact } from '../../lib/api';
+import { fetchContact, searchContacts, updateContact } from '../../lib/api';
+import { uniqueContactCompanies, uniqueContactTitles } from '../../lib/content-prefs';
 
 Page({
   data: {
@@ -11,6 +12,8 @@ Page({
     email: '',
     phone: '',
     notes: '',
+    companySuggestions: [] as string[],
+    titleSuggestions: [] as string[],
     notesExpanded: false,
     submitting: false,
   },
@@ -23,6 +26,7 @@ Page({
       return;
     }
     this.setData({ contactId });
+    this.loadSuggestions();
     fetchContact(contactId)
       .then((response) => {
         if (!response.ok || !response.data) {
@@ -52,6 +56,20 @@ Page({
       });
   },
 
+  loadSuggestions() {
+    searchContacts()
+      .then((response) => {
+        if (!response.ok || !response.data) return;
+        this.setData({
+          companySuggestions: uniqueContactCompanies(response.data.items).slice(0, 8),
+          titleSuggestions: uniqueContactTitles(response.data.items).slice(0, 8),
+        });
+      })
+      .catch(() => {
+        // Suggestions are optional.
+      });
+  },
+
   onDisplayNameInput(e: { detail: { value: string } }) {
     this.setData({ displayName: e.detail.value });
   },
@@ -62,6 +80,20 @@ Page({
 
   onTitleInput(e: { detail: { value: string } }) {
     this.setData({ title: e.detail.value });
+  },
+
+  onSelectCompanySuggestion(e: { currentTarget: { dataset: { value: string } } }) {
+    const value = e.currentTarget.dataset.value;
+    if (value) {
+      this.setData({ company: value });
+    }
+  },
+
+  onSelectTitleSuggestion(e: { currentTarget: { dataset: { value: string } } }) {
+    const value = e.currentTarget.dataset.value;
+    if (value) {
+      this.setData({ title: value });
+    }
   },
 
   onEmailInput(e: { detail: { value: string } }) {

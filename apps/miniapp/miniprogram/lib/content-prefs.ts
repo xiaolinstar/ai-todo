@@ -3,7 +3,7 @@ import { combineDateTimeToMillis, splitIsoDateTime } from './format';
 
 const STORAGE_PREFIX = 'contentPrefs:v1:';
 
-export type ContactSortMode = 'name' | 'updated';
+export type ContactSortMode = 'smart' | 'name' | 'company';
 
 export interface CalendarContentPrefs {
   defaultHasEnd: boolean;
@@ -33,8 +33,8 @@ const DEFAULT_PREFS: ContentPrefs = {
     selectTodayOnOpen: true,
   },
   contacts: {
-    sortMode: 'name',
-    showHandleInList: true,
+    sortMode: 'smart',
+    showHandleInList: false,
   },
   reminders: {
     showTagsInList: true,
@@ -54,8 +54,12 @@ function normalizePrefs(raw: Partial<ContentPrefs> | null): ContentPrefs {
     calendar.defaultDurationMinutes = 60;
   }
   const contacts = { ...DEFAULT_PREFS.contacts, ...raw?.contacts };
-  if (contacts.sortMode !== 'name' && contacts.sortMode !== 'updated') {
-    contacts.sortMode = 'name';
+  if (
+    contacts.sortMode !== 'smart' &&
+    contacts.sortMode !== 'name' &&
+    contacts.sortMode !== 'company'
+  ) {
+    contacts.sortMode = 'smart';
   }
   const reminders = { ...DEFAULT_PREFS.reminders, ...raw?.reminders };
   return { calendar, contacts, reminders };
@@ -106,16 +110,57 @@ export function saveContentPrefs(patch: {
   });
 }
 
-export function sortContacts<T extends { displayName: string; handle: string }>(
-  items: T[],
-  mode: ContactSortMode,
-): T[] {
+export function sortContacts<
+  T extends {
+    id: string;
+    displayName: string;
+    handle: string;
+    primaryEmail?: string;
+    primaryPhone?: string;
+    company?: string;
+    title?: string;
+  },
+>(items: T[], mode: ContactSortMode): T[] {
   const copy = [...items];
   if (mode === 'name') {
     copy.sort((a, b) => a.displayName.localeCompare(b.displayName, 'zh-CN'));
     return copy;
   }
+  if (mode === 'smart') {
+    copy.sort((a, b) => {
+      const scoreDelta = contactCompletenessScore(b) - contactCompletenessScore(a);
+      if (scoreDelta !== 0) return scoreDelta;
+      return a.displayName.localeCompare(b.displayName, 'zh-CN');
+    });
+    return copy;
+  }
+  if (mode === 'company') {
+    copy.sort((a, b) => {
+      const aCompany = (a.company || '').trim();
+      const bCompany = (b.company || '').trim();
+      if (aCompany && !bCompany) return -1;
+      if (!aCompany && bCompany) return 1;
+      const companyDelta = aCompany.localeCompare(bCompany, 'zh-CN');
+      if (companyDelta !== 0) return companyDelta;
+      return a.displayName.localeCompare(b.displayName, 'zh-CN');
+    });
+    return copy;
+  }
   return copy;
+}
+
+function contactCompletenessScore(item: {
+  primaryEmail?: string;
+  primaryPhone?: string;
+  company?: string;
+  title?: string;
+}): number {
+  let score = 0;
+  if (item.primaryEmail) score += 4;
+  if (item.primaryPhone) score += 3;
+  if (item.company) score += 2;
+  if (item.title) score += 1;
+  return score;
 }
 
 export function buildContactSubtitle(
@@ -124,17 +169,34 @@ export function buildContactSubtitle(
     primaryEmail?: string;
     primaryPhone?: string;
     company?: string;
+    title?: string;
   },
-  prefs: ContactsContentPrefs,
+  _prefs: ContactsContentPrefs,
 ): string {
-  const parts: string[] = [];
-  if (prefs.showHandleInList && item.handle) {
-    parts.push(item.handle);
+  return item.primaryEmail || '';
+}
+
+export function uniqueContactCompanies<T extends { company?: string }>(items: T[]): string[] {
+  return uniqueTrimmedValues(items.map((item) => item.company));
+}
+
+export function uniqueContactTitles<T extends { title?: string }>(items: T[]): string[] {
+  return uniqueTrimmedValues(items.map((item) => item.title));
+}
+
+function uniqueTrimmedValues(values: Array<string | undefined>): string[] {
+  const seen = new Set<string>();
+  const output: string[] = [];
+  for (const value of values) {
+    const trimmed = (value || '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    output.push(trimmed);
   }
-  if (item.primaryEmail) parts.push(item.primaryEmail);
-  if (item.primaryPhone) parts.push(item.primaryPhone);
-  if (item.company) parts.push(item.company);
-  return parts.join(' · ');
+  output.sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  return output;
 }
 
 export function applyDefaultEventEnd(

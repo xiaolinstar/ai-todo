@@ -23,9 +23,39 @@
         <text class="form-label">公司</text>
         <input class="form-input" placeholder="可选" value="{{company}}" bindinput="onCompanyInput" />
       </view>
+      <view wx:if="{{companySuggestions.length > 0}}" class="form-row stack suggestion-row">
+        <view class="suggestion-label">已有公司</view>
+        <view class="suggestion-list">
+          <view
+            wx:for="{{companySuggestions}}"
+            wx:key="*this"
+            class="suggestion-chip pressable {{company === item ? 'active' : ''}}"
+            data-value="{{item}}"
+            bindtap="onSelectCompanySuggestion"
+            hover-class="suggestion-chip-hover"
+          >
+            {{item}}
+          </view>
+        </view>
+      </view>
       <view class="form-row">
         <text class="form-label">职位</text>
         <input class="form-input" placeholder="可选" value="{{title}}" bindinput="onTitleInput" />
+      </view>
+      <view wx:if="{{titleSuggestions.length > 0}}" class="form-row stack suggestion-row">
+        <view class="suggestion-label">已有职位</view>
+        <view class="suggestion-list">
+          <view
+            wx:for="{{titleSuggestions}}"
+            wx:key="*this"
+            class="suggestion-chip pressable {{title === item ? 'active' : ''}}"
+            data-value="{{item}}"
+            bindtap="onSelectTitleSuggestion"
+            hover-class="suggestion-chip-hover"
+          >
+            {{item}}
+          </view>
+        </view>
       </view>
       <view class="form-row" bindtap="toggleNotes">
         <text class="form-label">备注</text>
