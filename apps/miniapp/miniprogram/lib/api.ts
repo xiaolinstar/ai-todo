@@ -444,6 +444,12 @@ export function fetchCalendarByDate(date: string) {
   );
 }
 
+export function fetchCalendarRange(from: string, to: string) {
+  return request<{ items: CalendarEventSummary[] }>(
+    `/v1/calendar/events?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=100`,
+  );
+}
+
 export function fetchMe() {
   return request<MeResult>('/v1/me');
 }

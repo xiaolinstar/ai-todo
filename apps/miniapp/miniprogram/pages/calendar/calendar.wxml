@@ -10,7 +10,25 @@
   </view>
 
   <view class="month-nav">
-    <view class="month-label">{{monthLabel}}</view>
+    <view class="month-switch">
+      <view
+        class="month-step pressable"
+        bindtap="goPreviousMonth"
+        hover-class="month-step-hover"
+        aria-label="上个月"
+      >
+        ‹
+      </view>
+      <view class="month-label">{{monthLabel}}</view>
+      <view
+        class="month-step pressable"
+        bindtap="goNextMonth"
+        hover-class="month-step-hover"
+        aria-label="下个月"
+      >
+        ›
+      </view>
+    </view>
     <view
       wx:if="{{!isToday}}"
       class="month-action pressable"
@@ -21,7 +39,21 @@
     </view>
   </view>
 
-  <view class="week-strip">
+  <view class="calendar-mode-tabs" role="tablist">
+    <view
+      wx:for="{{viewModes}}"
+      wx:key="mode"
+      class="calendar-mode-tab pressable {{viewMode === item.mode ? 'active' : ''}}"
+      data-mode="{{item.mode}}"
+      bindtap="onChangeViewMode"
+      hover-class="calendar-mode-tab-hover"
+      role="tab"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <view wx:if="{{viewMode === 'week'}}" class="week-strip">
     <view
       class="week-day pressable"
       wx:for="{{weekDays}}"
@@ -33,6 +65,28 @@
       <text class="weekday-label">{{item.weekday}}</text>
       <view class="day-circle {{item.isSelected ? 'selected' : ''}} {{item.isToday ? 'today' : ''}}">
         {{item.day}}
+      </view>
+      <view class="day-status {{item.eventCount ? 'has-events' : ''}}">
+        <text wx:if="{{item.eventCount}}">{{item.eventCount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{viewMode === 'month'}}" class="month-grid">
+    <view class="month-weekday" wx:for="{{monthWeekdays}}" wx:key="*this">
+      {{item}}
+    </view>
+    <view
+      class="month-day pressable {{item.isSelected ? 'selected' : ''}} {{item.isToday ? 'today' : ''}} {{item.isCurrentMonth ? '' : 'muted'}}"
+      wx:for="{{monthDays}}"
+      wx:key="iso"
+      data-iso="{{item.iso}}"
+      bindtap="onSelectDay"
+      hover-class="month-day-hover"
+    >
+      <text class="month-day-number">{{item.day}}</text>
+      <view class="month-day-status {{item.eventCount ? 'has-events' : ''}}">
+        <text wx:if="{{item.eventCount}}">{{item.eventCount}}</text>
       </view>
     </view>
   </view>
@@ -50,7 +104,7 @@
   </block>
 
   <block wx:else>
-    <view class="group-header">{{isToday ? '今日安排' : '全天'}}</view>
+    <view class="group-header">{{listHeader}}</view>
     <view class="inset-group swipe-list">
       <view
         class="swipe-row-shell {{item.deleteVisible ? 'delete-visible' : ''}} {{item.exiting ? 'exiting' : ''}}"

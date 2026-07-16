@@ -185,6 +185,11 @@ export interface WeekDayItem {
   weekday: string;
   isToday: boolean;
   isSelected: boolean;
+  eventCount?: number;
+}
+
+export interface MonthDayItem extends WeekDayItem {
+  isCurrentMonth: boolean;
 }
 
 function parseIsoDate(isoDate: string): Date {
@@ -241,7 +246,11 @@ export function formatWeekdayLong(isoDate: string): string {
   return `星期${WEEKDAY_LABELS[date.getDay()]}`;
 }
 
-export function buildWeekStrip(isoDate: string, accountToday?: string): WeekDayItem[] {
+export function buildWeekStrip(
+  isoDate: string,
+  accountToday?: string,
+  eventCounts?: Record<string, number>,
+): WeekDayItem[] {
   const anchor = parseIsoDate(isoDate);
   const start = new Date(anchor);
   start.setDate(anchor.getDate() - anchor.getDay());
@@ -258,10 +267,63 @@ export function buildWeekStrip(isoDate: string, accountToday?: string): WeekDayI
       weekday: WEEKDAY_LABELS[index],
       isToday: iso === today,
       isSelected: iso === isoDate,
+      eventCount: eventCounts?.[iso] || 0,
     });
   }
 
   return items;
+}
+
+export function buildMonthGrid(
+  isoDate: string,
+  accountToday?: string,
+  eventCounts?: Record<string, number>,
+): MonthDayItem[] {
+  const anchor = parseIsoDate(isoDate);
+  const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  const gridStart = new Date(monthStart);
+  gridStart.setDate(monthStart.getDate() - monthStart.getDay());
+  const today = accountToday || todayIsoDate();
+  const items: MonthDayItem[] = [];
+
+  for (let index = 0; index < 42; index += 1) {
+    const current = new Date(gridStart);
+    current.setDate(gridStart.getDate() + index);
+    const iso = toIsoDate(current);
+    items.push({
+      iso,
+      day: current.getDate(),
+      weekday: WEEKDAY_LABELS[current.getDay()],
+      isToday: iso === today,
+      isSelected: iso === isoDate,
+      isCurrentMonth: current.getMonth() === anchor.getMonth(),
+      eventCount: eventCounts?.[iso] || 0,
+    });
+  }
+
+  return items;
+}
+
+export function monthRangeForIsoDate(isoDate: string): { from: string; to: string } {
+  const anchor = parseIsoDate(isoDate);
+  const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  const monthEnd = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+  return {
+    from: toIsoDate(monthStart),
+    to: toIsoDate(monthEnd),
+  };
+}
+
+export function weekRangeForIsoDate(isoDate: string): { from: string; to: string } {
+  const anchor = parseIsoDate(isoDate);
+  const start = new Date(anchor);
+  start.setDate(anchor.getDate() - anchor.getDay());
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return {
+    from: toIsoDate(start),
+    to: toIsoDate(end),
+  };
 }
 
 export function shiftIsoDate(isoDate: string, days: number): string {
