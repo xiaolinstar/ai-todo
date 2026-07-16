@@ -18,6 +18,11 @@
               color="{{switchColor}}"
             />
           </view>
+          <view wx:if="{{wechatEnabled}}" class="subpage-cell stack">
+            <view class="subpage-cell-main">
+              <text class="subpage-meta">全局开启表示新建或编辑事项时会请求授权；每个事项是否已授权，以列表中的单项状态和最近送达记录为准。</text>
+            </view>
+          </view>
           <view
             class="subpage-cell pressable"
             hover-class="list-cell-hover"

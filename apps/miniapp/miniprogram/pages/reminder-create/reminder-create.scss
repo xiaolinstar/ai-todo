@@ -12,26 +12,9 @@
   margin-top: 16rpx;
 }
 
-.tag-create-inline {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin-top: 12rpx;
-  padding: 4rpx 0;
-}
-
-.tag-inline-input {
-  flex: 1;
-  min-width: 0;
-  height: 64rpx;
-  min-height: 64rpx;
-  padding: 0 20rpx;
-  border: none;
-  border-radius: 12rpx;
-  background: var(--todo-fill-neutral-12);
-  color: var(--todo-text-primary);
-  font-size: var(--todo-font-size-base);
-  transition: all 0.12s ease;
+.tag-stack,
+.notes-stack {
+  gap: 20rpx;
 }
 
 .selected-tag-row,
@@ -92,4 +75,44 @@
   margin-top: 12rpx;
   color: var(--todo-text-subtle);
   font-size: var(--todo-font-size-sm);
+}
+
+.tag-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.tag-settings-link {
+  align-self: flex-start;
+}
+
+.track-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.track-label {
+  color: var(--todo-text-muted);
+  font-size: var(--todo-font-size-md);
+}
+
+.track-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.track-date-prefix {
+  color: var(--todo-text-muted);
+  font-size: var(--todo-font-size-md);
+  white-space: nowrap;
+}
+
+.track-input {
+  flex: 1;
+  min-width: 160rpx;
+  padding: 8rpx 0;
+  font-size: var(--todo-font-size-md);
 }

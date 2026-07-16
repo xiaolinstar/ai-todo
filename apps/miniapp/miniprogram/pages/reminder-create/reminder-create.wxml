@@ -1,16 +1,16 @@
 <view class="page create-page">
   <view class="group-header">提醒详情</view>
   <view class="form-group">
-    <view class="form-row">
+    <view class="form-row stack title-edit-row">
       <text class="form-label">标题</text>
-      <input class="form-input" placeholder="必填，最多 80 字" maxlength="80" value="{{title}}" bindinput="onTitleInput" />
+      <textarea class="form-title-textarea" style="height: {{titleTextareaHeight}}rpx;" placeholder="必填，最多 80 字" maxlength="80" value="{{title}}" bindinput="onTitleInput" />
     </view>
-    <view class="form-row stack">
+    <view class="form-row" bindtap="toggleTags">
       <text class="form-label">标签</text>
-      <view class="tag-create-inline">
-        <input class="tag-inline-input" placeholder="搜索或新建标签" maxlength="32" value="{{tagInput}}" bindinput="onTagInput" bindconfirm="onCreateTagFromInput" />
-        <button class="todo-button todo-button-ghost todo-button-sm" size="mini" loading="{{tagCreating}}" disabled="{{!tagInput}}" bindtap="onCreateTagFromInput">添加</button>
-      </view>
+      <text class="form-value muted">{{tagSummary}}</text>
+      <view class="form-disclosure {{tagsExpanded ? 'expanded' : ''}}"></view>
+    </view>
+    <view wx:if="{{tagsExpanded}}" class="form-row stack tag-stack">
       <view wx:if="{{selectedTags.length > 0}}" class="selected-tag-row">
         <view wx:for="{{selectedTags}}" wx:key="id" class="tag-choice selected" style="--tag-color: {{item.color}};" data-id="{{item.id}}" bindtap="onTagTap">
           <text class="tag-choice-dot"></text>
@@ -33,17 +33,31 @@
         </view>
       </view>
       <view wx:else class="tag-empty">
-        <text>{{tagInput ? '按右侧 “添加” 以新建此标签。' : '暂无标签，可在上方输入后添加。'}}</text>
+        <text>还没有标签，可前往「我的」→「标签管理」创建。</text>
+        <text class="link-text tag-settings-link" bindtap="goTagSettings">去创建标签</text>
       </view>
       <text class="tag-limit-note">最多选择 5 个标签</text>
     </view>
     <view class="form-row" bindtap="toggleNotes">
       <text class="form-label">备注</text>
-      <text class="form-value muted">{{notes ? '已填写' : '添加'}}</text>
+      <text class="form-value muted">{{notes || trackInput ? '已填写' : '添加'}}</text>
       <view class="form-disclosure {{notesExpanded ? 'expanded' : ''}}"></view>
     </view>
-    <view wx:if="{{notesExpanded}}" class="form-row stack">
-      <textarea class="form-textarea" placeholder="可选" value="{{notes}}" maxlength="1000" auto-height bindinput="onNotesInput" />
+    <view wx:if="{{notesExpanded}}" class="form-row stack notes-stack">
+      <textarea class="form-textarea" placeholder="背景说明（可选）" value="{{notes}}" maxlength="1000" auto-height bindinput="onNotesInput" />
+      <view class="track-section">
+        <text class="track-label">事项跟踪</text>
+        <view class="track-add-row">
+          <text class="track-date-prefix">{{trackDatePrefix}}</text>
+          <input
+            class="track-input"
+            placeholder="第一条进展，最多 30 字"
+            maxlength="30"
+            value="{{trackInput}}"
+            bindinput="onTrackInput"
+          />
+        </view>
+      </view>
     </view>
     <view class="form-row">
       <text class="form-label">截止时间</text>

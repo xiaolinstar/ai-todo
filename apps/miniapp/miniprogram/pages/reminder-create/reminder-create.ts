@@ -1,8 +1,8 @@
 import { handleApiError } from '../../lib/error-handler';
 import { loadAccountDay } from '../../lib/account-day';
-import { createReminder, createTag, fetchTags } from '../../lib/api';
+import { addReminderTrackEntry, createReminder, fetchTags } from '../../lib/api';
 import type { ContactSummary, TagSummary } from '../../lib/api';
-import { combineDateTime } from '../../lib/format';
+import { combineDateTime, formatTrackDateLabel } from '../../lib/format';
 import { todoPageThemeData } from '../../lib/theme';
 import { loadWechatNotificationPrefs, requestReminderNotification } from '../../lib/wechat-notify';
 
@@ -14,13 +14,16 @@ Page({
   data: {
     ...todoPageThemeData(),
     title: '',
+    titleTextareaHeight: titleTextareaHeight(''),
     notes: '',
     notesExpanded: false,
+    tagsExpanded: false,
     selectedTags: [] as TagSummary[],
     allTagOptions: [] as TagSummary[],
     tagOptions: [] as TagOption[],
-    tagInput: '',
-    tagCreating: false,
+    tagSummary: '添加',
+    trackInput: '',
+    trackDatePrefix: '',
     hasDue: false,
     dueDate: '',
     dueTime: '',
@@ -38,6 +41,7 @@ Page({
         accountTimezone: timezone,
         dueDate: today,
         dueTime: nowTime,
+        trackDatePrefix: `${formatTrackDateLabel(timezone)} `,
       });
     });
     loadWechatNotificationPrefs().then((prefs) => {
@@ -51,7 +55,10 @@ Page({
   },
 
   onTitleInput(e: { detail: { value: string } }) {
-    this.setData({ title: e.detail.value });
+    this.setData({
+      title: e.detail.value,
+      titleTextareaHeight: titleTextareaHeight(e.detail.value),
+    });
   },
 
   onNotesInput(e: { detail: { value: string } }) {
@@ -62,6 +69,10 @@ Page({
     this.setData({ notesExpanded: !this.data.notesExpanded });
   },
 
+  toggleTags() {
+    this.setData({ tagsExpanded: !this.data.tagsExpanded });
+  },
+
   loadTagOptions() {
     fetchTags({ limit: 50 }).then((response) => {
       if (!response.ok || !response.data) {
@@ -69,10 +80,8 @@ Page({
       }
       this.setData({
         allTagOptions: response.data.items,
-        tagOptions: markTagOptions(
-          filterTagOptions(response.data.items, this.data.selectedTags, ''),
-          this.data.selectedTags,
-        ),
+        tagOptions: markTagOptions(response.data.items, this.data.selectedTags),
+        tagSummary: formatTagSummary(this.data.selectedTags, response.data.items.length),
       });
     });
   },
@@ -86,10 +95,8 @@ Page({
       const nextSelected = selectedTags.filter((tag) => tag.id !== id);
       this.setData({
         selectedTags: nextSelected,
-        tagOptions: markTagOptions(
-          filterTagOptions(this.data.allTagOptions, nextSelected, this.data.tagInput),
-          nextSelected,
-        ),
+        tagOptions: markTagOptions(this.data.allTagOptions, nextSelected),
+        tagSummary: formatTagSummary(nextSelected, this.data.allTagOptions.length),
       });
       return;
     }
@@ -102,59 +109,17 @@ Page({
     const nextSelected = [...selectedTags, toTagSummary(picked)];
     this.setData({
       selectedTags: nextSelected,
-      tagOptions: markTagOptions(
-        filterTagOptions(this.data.allTagOptions, nextSelected, this.data.tagInput),
-        nextSelected,
-      ),
+      tagOptions: markTagOptions(this.data.allTagOptions, nextSelected),
+      tagSummary: formatTagSummary(nextSelected, this.data.allTagOptions.length),
     });
   },
 
-  onTagInput(e: { detail: { value: string } }) {
-    const tagInput = e.detail.value;
-    this.setData({
-      tagInput,
-      tagOptions: markTagOptions(
-        filterTagOptions(this.data.allTagOptions, this.data.selectedTags, tagInput),
-        this.data.selectedTags,
-      ),
-    });
+  goTagSettings() {
+    wx.navigateTo({ url: '/pages/settings-tags/settings-tags' });
   },
 
-  onCreateTagFromInput() {
-    const name = this.data.tagInput.trim();
-    if (!name) {
-      wx.showToast({ title: '请输入标签名称', icon: 'none' });
-      return;
-    }
-    if (this.data.selectedTags.length >= 5) {
-      wx.showToast({ title: '每条提醒最多 5 个标签', icon: 'none' });
-      return;
-    }
-    this.setData({ tagCreating: true });
-    createTag({ name })
-      .then((response) => {
-        this.setData({ tagCreating: false });
-        if (!response.ok || !response.data) {
-          handleApiError(response.error, '创建标签失败');
-          return;
-        }
-        const tag = response.data.tag;
-        const selectedTags = mergeSelectedTag(this.data.selectedTags, tag);
-        const allTagOptions = mergeTagOptions(this.data.allTagOptions, [tag]);
-        this.setData({
-          tagInput: '',
-          allTagOptions,
-          selectedTags,
-          tagOptions: markTagOptions(
-            filterTagOptions(allTagOptions, selectedTags, ''),
-            selectedTags,
-          ),
-        });
-      })
-      .catch(() => {
-        this.setData({ tagCreating: false });
-        wx.showToast({ title: '网络错误', icon: 'none' });
-      });
+  onTrackInput(e: { detail: { value: string } }) {
+    this.setData({ trackInput: e.detail.value });
   },
 
   onDueToggle(e: { detail: { value: boolean } }) {
@@ -225,6 +190,12 @@ Page({
       payload.contactIds = [this.data.selectedContact.id];
     }
 
+    const trackText = this.data.trackInput.trim();
+    if (trackText.length > 30) {
+      wx.showToast({ title: '跟踪内容最多 30 字', icon: 'none' });
+      return;
+    }
+
     this.setData({ submitting: true });
     createReminder(payload)
       .then(async (response) => {
@@ -233,7 +204,7 @@ Page({
           handleApiError(response.error, '创建失败');
           return;
         }
-        await this.notifyAfterSave(response.data?.reminder.id);
+        await this.afterCreate(response.data?.reminder.id, trackText);
         setTimeout(() => wx.navigateBack(), 500);
       })
       .catch(() => {
@@ -242,7 +213,20 @@ Page({
       });
   },
 
-  async notifyAfterSave(reminderId?: string) {
+  async afterCreate(reminderId: string | undefined, trackText: string) {
+    if (!reminderId) {
+      wx.showToast({ title: '已创建', icon: 'success' });
+      return;
+    }
+    let trackFailed = false;
+    if (trackText) {
+      const response = await addReminderTrackEntry(reminderId, trackText);
+      trackFailed = !response.ok;
+    }
+    await this.notifyAfterSave(reminderId, trackFailed);
+  },
+
+  async notifyAfterSave(reminderId?: string, trackFailed = false) {
     const shouldNotify =
       Boolean(reminderId) &&
       this.data.hasDue &&
@@ -251,7 +235,7 @@ Page({
       Boolean(this.data.reminderTemplateId);
 
     if (!shouldNotify || !reminderId) {
-      wx.showToast({ title: '已创建', icon: 'success' });
+      wx.showToast({ title: trackFailed ? '已创建，进展添加失败' : '已创建', icon: 'success' });
       return;
     }
 
@@ -262,7 +246,11 @@ Page({
         enabled: true,
       });
       wx.showToast({
-        title: accepted ? '已创建并开启提醒' : '已创建，未开启微信提醒',
+        title: trackFailed
+          ? '已创建，进展添加失败'
+          : accepted
+            ? '已创建并开启提醒'
+            : '已创建，未开启微信提醒',
         icon: accepted ? 'success' : 'none',
       });
     } catch {
@@ -276,31 +264,6 @@ function markTagOptions(options: TagSummary[], selected: TagSummary[]): TagOptio
   return options.map((tag) => ({ ...tag, selected: selectedIds.has(tag.id) }));
 }
 
-function mergeTagOptions(options: TagSummary[], selected: TagSummary[]): TagSummary[] {
-  const optionIds = new Set(options.map((tag) => tag.id));
-  return [...options, ...selected.filter((tag) => !optionIds.has(tag.id))];
-}
-
-function mergeSelectedTag(selected: TagSummary[], next: TagSummary): TagSummary[] {
-  if (selected.some((tag) => tag.id === next.id)) {
-    return selected;
-  }
-  return [...selected, next];
-}
-
-function filterTagOptions(
-  options: TagSummary[],
-  selected: TagSummary[],
-  query: string,
-): TagSummary[] {
-  const merged = mergeTagOptions(options, selected);
-  const cleaned = query.trim().toLowerCase();
-  if (!cleaned) {
-    return merged;
-  }
-  return merged.filter((tag) => tag.name.toLowerCase().includes(cleaned));
-}
-
 function toTagSummary(tag: TagSummary): TagSummary {
   return {
     id: tag.id,
@@ -311,4 +274,16 @@ function toTagSummary(tag: TagSummary): TagSummary {
     updatedAt: tag.updatedAt,
     lastUsedAt: tag.lastUsedAt,
   };
+}
+
+function formatTagSummary(selected: TagSummary[], totalCount: number): string {
+  if (selected.length > 0) {
+    return selected.length === 1 ? selected[0].name : `已选 ${selected.length} 个`;
+  }
+  return totalCount > 0 ? '添加' : '去我的创建';
+}
+
+function titleTextareaHeight(title: string): number {
+  const lines = Math.min(5, Math.max(2, Math.ceil(title.trim().length / 18)));
+  return 32 + lines * 45;
 }
