@@ -262,6 +262,9 @@ class ContactModel(Base):
     display_name: Mapped[str] = mapped_column(String(255), nullable=False)
     nickname: Mapped[str | None] = mapped_column(String(255), nullable=True)
     company: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
@@ -276,6 +279,28 @@ class ContactModel(Base):
         back_populates="contact",
         cascade="all, delete-orphan",
     )
+    company_ref: Mapped["CompanyModel | None"] = relationship(foreign_keys=[company_id])
+
+
+class CompanyModel(Base):
+    __tablename__ = "companies"
+    __table_args__ = (
+        UniqueConstraint("user_id", "normalized_name", name="uq_companies_user_normalized_name"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
+    merged_into_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("companies.id", ondelete="SET NULL"), nullable=True
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ContactMethodModel(Base):

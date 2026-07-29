@@ -17,6 +17,7 @@ from ai_todo_api.modules.contacts.schemas import (
     CreateContactInput,
     UpdateContactInput,
 )
+from ai_todo_api.modules.companies.repository import CompanyRepository
 
 
 class ContactNotFoundError(Exception):
@@ -41,6 +42,7 @@ class ContactService:
         )
 
         now = now_utc()
+        company_id, company_name = self._resolve_company(input_data.company_id, input_data.company)
         contact = ContactModel(
             id=f"contact_{uuid4().hex[:12]}",
             user_id=self._user_id,
@@ -48,7 +50,8 @@ class ContactService:
             handle_source="manual" if explicit_handle else "generated",
             display_name=display_name,
             nickname=_clean_optional(input_data.nickname),
-            company=_clean_optional(input_data.company),
+            company=company_name,
+            company_id=company_id,
             title=_clean_optional(input_data.title),
             notes=_clean_optional(input_data.notes),
             source="manual",
@@ -124,9 +127,14 @@ class ContactService:
             contact.handle = handle
             contact.handle_source = "manual"
 
-        for field in ("nickname", "company", "title", "notes"):
+        for field in ("nickname", "title", "notes"):
             if field in updates:
                 setattr(contact, field, _clean_optional(updates[field]))
+
+        if "company_id" in updates or "company" in updates:
+            contact.company_id, contact.company = self._resolve_company(
+                updates.get("company_id"), updates.get("company")
+            )
 
         if "methods" in updates:
             contact.methods.clear()
@@ -199,6 +207,20 @@ class ContactService:
         if contact is None:
             raise ContactNotFoundError(contact_id)
         return self._repository.delete(contact)
+
+    def _resolve_company(self, company_id: str | None, legacy_name: str | None) -> tuple[str | None, str | None]:
+        companies = CompanyRepository(self._repository._session, self._user_id)
+        if company_id:
+            company = companies.get(company_id)
+            if company is None or company.status != "active":
+                raise ValueError("Company must belong to the current user and be active.")
+            return company.id, company.name
+        cleaned = _clean_optional(legacy_name)
+        if not cleaned:
+            return None, None
+        # Backward-compatible clients may still send a name; normalize it into the vocabulary.
+        summary = companies.create(cleaned)
+        return summary.id, summary.name
 
 
 def _clean_optional(value: str | None) -> str | None:

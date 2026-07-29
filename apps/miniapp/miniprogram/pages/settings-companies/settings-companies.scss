@@ -1,0 +1,53 @@
+.companies-page {
+  padding-bottom: 48rpx;
+}
+.create-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 20rpx 28rpx;
+}
+.compact {
+  width: 132rpx;
+  margin: 0;
+}
+.company-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  min-height: 108rpx;
+  padding: 0 28rpx;
+  border-bottom: var(--todo-separator);
+}
+.company-row:last-child {
+  border-bottom: 0;
+}
+.company-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.company-name {
+  font-size: 32rpx;
+}
+.company-meta,
+.muted,
+.empty {
+  color: var(--todo-text-subtle);
+}
+.company-meta {
+  font-size: 24rpx;
+}
+.empty {
+  padding: 36rpx 28rpx;
+  text-align: center;
+}
+.action {
+  color: var(--todo-primary);
+  font-size: 27rpx;
+}
+.danger {
+  color: var(--todo-danger);
+}

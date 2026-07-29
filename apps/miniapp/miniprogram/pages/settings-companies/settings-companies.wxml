@@ -1,0 +1,21 @@
+<view class="page companies-page">
+  <view class="group-header">新增公司</view>
+  <view class="form-group create-row">
+    <input class="form-input" placeholder="公司名称" value="{{name}}" maxlength="255" bindinput="onNameInput" />
+    <button class="todo-button todo-button-primary compact" loading="{{saving}}" bindtap="onCreate">添加</button>
+  </view>
+  <view class="group-header">公司选项</view>
+  <view class="form-group">
+    <view wx:if="{{!loading && items.length === 0}}" class="empty">暂无公司</view>
+    <view wx:for="{{items}}" wx:key="id" class="company-row">
+      <view class="company-main">
+        <text class="company-name {{item.status !== 'active' ? 'muted' : ''}}">{{item.name}}</text>
+        <text class="company-meta">{{item.contactCount}} 位联系人 · {{item.status === 'active' ? '使用中' : item.status === 'archived' ? '已归档' : '已合并'}}</text>
+      </view>
+      <text wx:if="{{item.status !== 'merged'}}" class="action" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onRename">改名</text>
+      <text wx:if="{{item.status === 'active'}}" class="action" data-id="{{item.id}}" bindtap="onMerge">合并</text>
+      <text wx:if="{{item.status !== 'merged'}}" class="action" data-id="{{item.id}}" data-archived="{{item.status === 'archived'}}" bindtap="onToggleArchived">{{item.status === 'archived' ? '恢复' : '归档'}}</text>
+      <text wx:if="{{item.contactCount === 0}}" class="action danger" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onDelete">删除</text>
+    </view>
+  </view>
+</view>

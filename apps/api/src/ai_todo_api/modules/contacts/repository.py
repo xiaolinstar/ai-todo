@@ -56,6 +56,7 @@ class ContactRepository:
             .options(
                 selectinload(ContactModel.methods),
                 selectinload(ContactModel.aliases),
+                selectinload(ContactModel.company_ref),
             )
         )
         return self._session.scalar(statement)
@@ -133,6 +134,7 @@ class ContactRepository:
             .options(
                 selectinload(ContactModel.methods),
                 selectinload(ContactModel.aliases),
+                selectinload(ContactModel.company_ref),
             )
         )
 
@@ -175,7 +177,8 @@ def contact_to_summary(contact: ContactModel) -> ContactSummary:
         handle=contact.handle,
         display_name=contact.display_name,
         nickname=contact.nickname,
-        company=contact.company,
+        company=contact.company_ref.name if contact.company_ref else contact.company,
+        company_id=contact.company_id,
         title=contact.title,
         primary_email=primary_email,
         primary_phone=primary_phone,

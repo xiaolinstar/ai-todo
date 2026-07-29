@@ -73,6 +73,13 @@ const ALL_SECTIONS: SettingsMenuSection[] = [
         route: { kind: 'page', path: '/pages/settings-tags/settings-tags' },
         requireLogin: true,
       },
+      {
+        id: 'companies',
+        label: '公司管理',
+        subtitle: '公司选项、归档与清理',
+        route: { kind: 'page', path: '/pages/settings-companies/settings-companies' },
+        requireLogin: true,
+      },
     ],
   },
   {

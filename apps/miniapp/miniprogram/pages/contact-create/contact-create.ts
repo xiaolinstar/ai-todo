@@ -1,16 +1,25 @@
 import { handleApiError } from '../../lib/error-handler';
-import { createContact, searchContacts } from '../../lib/api';
-import { uniqueContactCompanies, uniqueContactTitles } from '../../lib/content-prefs';
+import {
+  createCompany,
+  createContact,
+  fetchCompanies,
+  searchContacts,
+  type CompanySummary,
+} from '../../lib/api';
+import { uniqueContactTitles } from '../../lib/content-prefs';
 
 Page({
   data: {
     displayName: '',
-    company: '',
+    company: '无公司',
+    companyId: '',
+    companyDraft: '',
+    companies: [] as CompanySummary[],
+    companyNames: ['无公司'] as string[],
     title: '',
     email: '',
     phone: '',
     notes: '',
-    companySuggestions: [] as string[],
     titleSuggestions: [] as string[],
     notesExpanded: false,
     submitting: false,
@@ -21,11 +30,19 @@ Page({
   },
 
   loadSuggestions() {
+    fetchCompanies()
+      .then((response) => {
+        if (!response.ok || !response.data) return;
+        this.setData({
+          companies: response.data.items,
+          companyNames: ['无公司', ...response.data.items.map((item) => item.name)],
+        });
+      })
+      .catch(() => {});
     searchContacts()
       .then((response) => {
         if (!response.ok || !response.data) return;
         this.setData({
-          companySuggestions: uniqueContactCompanies(response.data.items).slice(0, 8),
           titleSuggestions: uniqueContactTitles(response.data.items).slice(0, 8),
         });
       })
@@ -38,19 +55,39 @@ Page({
     this.setData({ displayName: e.detail.value });
   },
 
-  onCompanyInput(e: { detail: { value: string } }) {
-    this.setData({ company: e.detail.value });
+  onCompanyPickerChange(e: { detail: { value: string } }) {
+    const index = Number(e.detail.value);
+    const company = index > 0 ? this.data.companies[index - 1] : undefined;
+    this.setData({ company: company?.name || '无公司', companyId: company?.id || '' });
+  },
+
+  onCompanyDraftInput(e: { detail: { value: string } }) {
+    this.setData({ companyDraft: e.detail.value });
+  },
+
+  onQuickCreateCompany() {
+    const name = this.data.companyDraft.trim();
+    if (!name) return wx.showToast({ title: '请输入公司名称', icon: 'none' });
+    createCompany(name)
+      .then((response) => {
+        if (!response.ok || !response.data) return handleApiError(response.error, '创建失败');
+        const company = response.data.company;
+        const companies = this.data.companies.some((item: CompanySummary) => item.id === company.id)
+          ? this.data.companies
+          : [...this.data.companies, company];
+        this.setData({
+          companies,
+          companyNames: ['无公司', ...companies.map((item: CompanySummary) => item.name)],
+          company: company.name,
+          companyId: company.id,
+          companyDraft: '',
+        });
+      })
+      .catch(() => wx.showToast({ title: '网络错误', icon: 'none' }));
   },
 
   onTitleInput(e: { detail: { value: string } }) {
     this.setData({ title: e.detail.value });
-  },
-
-  onSelectCompanySuggestion(e: { currentTarget: { dataset: { value: string } } }) {
-    const value = e.currentTarget.dataset.value;
-    if (value) {
-      this.setData({ company: value });
-    }
   },
 
   onSelectTitleSuggestion(e: { currentTarget: { dataset: { value: string } } }) {
@@ -95,13 +132,14 @@ Page({
 
     const payload: {
       displayName: string;
-      company?: string;
+      companyId?: string;
       title?: string;
       notes?: string;
       methods?: Array<{ type: string; value: string; isPrimary?: boolean }>;
     } = { displayName };
 
-    for (const key of ['company', 'title', 'notes'] as const) {
+    if (this.data.companyId) payload.companyId = this.data.companyId;
+    for (const key of ['title', 'notes'] as const) {
       const value = this.data[key].trim();
       if (value) {
         payload[key] = value;

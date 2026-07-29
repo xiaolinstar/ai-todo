@@ -34,6 +34,7 @@ export interface ContactSummary {
   displayName: string;
   nickname?: string;
   company?: string;
+  companyId?: string;
   title?: string;
   primaryEmail?: string;
   primaryPhone?: string;
@@ -56,6 +57,14 @@ export interface TagSummary {
   createdAt: string;
   updatedAt: string;
   lastUsedAt?: string;
+}
+
+export interface CompanySummary {
+  id: string;
+  name: string;
+  status: 'active' | 'archived' | 'merged';
+  contactCount: number;
+  mergedIntoId?: string;
 }
 
 export interface ReminderTrackEntry {
@@ -425,6 +434,44 @@ export function deleteTag(tagId: string) {
   });
 }
 
+export function fetchCompanies(includeArchived = false) {
+  return request<{ items: CompanySummary[]; totalCount: number }>(
+    `/v1/companies${includeArchived ? '?include_archived=true' : ''}`,
+  );
+}
+
+export function createCompany(name: string) {
+  return request<{ company: CompanySummary }>('/v1/companies', { method: 'POST', data: { name } });
+}
+
+export function updateCompany(companyId: string, name: string) {
+  return request<{ company: CompanySummary }>(`/v1/companies/${encodeURIComponent(companyId)}`, {
+    method: 'PATCH',
+    data: { name },
+  });
+}
+
+export function setCompanyArchived(companyId: string, archived: boolean) {
+  return request<{ company: CompanySummary }>(
+    `/v1/companies/${encodeURIComponent(companyId)}/${archived ? 'archive' : 'restore'}`,
+    { method: 'POST' },
+  );
+}
+
+export function mergeCompany(companyId: string, targetCompanyId: string) {
+  return request<{ company: CompanySummary }>(
+    `/v1/companies/${encodeURIComponent(companyId)}/merge`,
+    { method: 'POST', data: { targetCompanyId } },
+  );
+}
+
+export function deleteCompany(companyId: string) {
+  return request<{ id: string; deleted: boolean }>(
+    `/v1/companies/${encodeURIComponent(companyId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function addReminderTrackEntry(reminderId: string, text: string) {
   return request<{ reminder: ReminderSummary }>(
     `/v1/reminders/${encodeURIComponent(reminderId)}/track-entries`,
@@ -587,7 +634,7 @@ export function updateContact(
   contactId: string,
   input: {
     displayName?: string;
-    company?: string;
+    companyId?: string | null;
     title?: string;
     notes?: string;
     methods?: Array<{ type: string; value: string; isPrimary?: boolean }>;
@@ -609,7 +656,7 @@ export function deleteContact(contactId: string) {
 export function createContact(input: {
   displayName: string;
   nickname?: string;
-  company?: string;
+  companyId?: string;
   title?: string;
   notes?: string;
   methods?: Array<{ type: string; value: string; isPrimary?: boolean }>;

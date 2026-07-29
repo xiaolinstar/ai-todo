@@ -18,6 +18,7 @@ class CreateContactInput(CamelModel):
     handle: str | None = None
     nickname: str | None = None
     company: str | None = None
+    company_id: str | None = None
     title: str | None = None
     notes: str | None = None
     methods: list[ContactMethodInput] = []
@@ -38,6 +39,7 @@ class ContactSummary(CamelModel):
     display_name: str
     nickname: str | None = None
     company: str | None = None
+    company_id: str | None = None
     title: str | None = None
     primary_email: str | None = None
     primary_phone: str | None = None
@@ -71,6 +73,7 @@ class UpdateContactInput(CamelModel):
     handle: str | None = None
     nickname: str | None = None
     company: str | None = None
+    company_id: str | None = None
     title: str | None = None
     notes: str | None = None
     methods: list[ContactMethodInput] | None = None

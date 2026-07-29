@@ -19,25 +19,16 @@
 
     <view class="group-header">补充信息</view>
     <view class="form-group">
-      <view class="form-row">
-        <text class="form-label">公司</text>
-        <input class="form-input" placeholder="可选" value="{{company}}" bindinput="onCompanyInput" />
-      </view>
-      <view wx:if="{{companySuggestions.length > 0}}" class="form-row stack suggestion-row">
-        <view class="suggestion-label">已有公司</view>
-        <view class="suggestion-list">
-          <view
-            wx:for="{{companySuggestions}}"
-            wx:key="*this"
-            class="suggestion-chip pressable {{company === item ? 'active' : ''}}"
-            data-value="{{item}}"
-            bindtap="onSelectCompanySuggestion"
-            hover-class="suggestion-chip-hover"
-          >
-            {{item}}
-          </view>
-        </view>
-      </view>
+    <view class="form-row">
+      <text class="form-label">公司</text>
+      <picker class="form-input" range="{{companyNames}}" bindchange="onCompanyPickerChange">
+        <view>{{company}}</view>
+      </picker>
+    </view>
+    <view class="form-row">
+      <input class="form-input" placeholder="没有？输入新公司" value="{{companyDraft}}" bindinput="onCompanyDraftInput" />
+      <text class="form-value" bindtap="onQuickCreateCompany">创建并选择</text>
+    </view>
       <view class="form-row">
         <text class="form-label">职位</text>
         <input class="form-input" placeholder="可选" value="{{title}}" bindinput="onTitleInput" />

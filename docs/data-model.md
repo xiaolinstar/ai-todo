@@ -135,6 +135,24 @@ MVP 推荐作用域：
 
 MVP 不实现重复日程、会议室、复杂参与人和跨日程冲突检测。
 
+### Company
+
+用户级公司受控词表。Company 是动态实体，不是代码枚举，也不复用普通 Tag。
+
+| 字段              | 类型      | 说明                             |
+| ----------------- | --------- | -------------------------------- |
+| `id`              | string    | 公司 ID                          |
+| `user_id`         | string    | 归属用户                         |
+| `name`            | string    | 展示名称                         |
+| `normalized_name` | string    | 用于同一用户内去重               |
+| `status`          | enum      | `active` / `archived` / `merged` |
+| `merged_into_id`  | string?   | 合并后的目标公司                 |
+| `archived_at`     | datetime? | 归档或合并时间                   |
+| `created_at`      | datetime  | 创建时间                         |
+| `updated_at`      | datetime  | 更新时间                         |
+
+唯一约束：`user_id + normalized_name`。归档保留联系人引用；合并会迁移引用；仅无引用公司允许物理删除。
+
 ### Contact
 
 个人联系人。用于联系人搜索、结构化引用，以及未来邮件发送和日程参与人。
@@ -150,7 +168,8 @@ MVP 不实现重复日程、会议室、复杂参与人和跨日程冲突检测�
 | `given_name`     | string?   | 名                                                                            |
 | `family_name`    | string?   | 姓                                                                            |
 | `nickname`       | string?   | 昵称                                                                          |
-| `company`        | string?   | 公司                                                                          |
+| `company_id`     | string?   | 当前公司，指向 `Company.id`                                                   |
+| `company`        | string?   | 兼容期展示名；后续 Contract 版本移除                                          |
 | `title`          | string?   | 职位                                                                          |
 | `notes`          | string?   | 备注                                                                          |
 | `source`         | enum      | `manual` / `imported` / `agent` / `api`                                       |
@@ -166,6 +185,7 @@ MVP 中 `Contact` 是个人通讯录对象，不做企业组织架构。
 
 - `User.username` 全局唯一
 - `Contact.user_id + Contact.handle` 唯一
+- `Contact.company_id` 只能引用同一用户的 active Company；清空公司时可为 null
 - `Contact.handle` 可作为 CLI 的联系人引用参数，例如 `--contact xiaolin`
 - 提醒和日程写接口的 `contact_ids` 当前兼容接收 `Contact.id` 或 `Contact.handle`，服务端解析后只落库真实 `contact_id`
 - `Contact.linked_user_id` 只表达“这个通讯录条目关联了哪个平台用户”，不强制 `handle` 与 `username` 永久一致

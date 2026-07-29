@@ -5,12 +5,15 @@ import type {
   CalendarEventDetailResult,
   CalendarEventListResult,
   CompleteReminderResult,
+  CompanyDetailResult,
+  CompanyListResult,
   ContactDetailResult,
   ContactListResult,
   CreateCalendarEventInput,
   CreateCalendarEventResult,
   CreateContactInput,
   CreateContactResult,
+  CreateCompanyInput,
   CreateApiTokenInput,
   CreateApiTokenResult,
   CreateTagInput,
@@ -37,6 +40,7 @@ import type {
   TagListResult,
   UpdateCalendarEventInput,
   UpdateCalendarEventResult,
+  UpdateCompanyInput,
   UpdateContactInput,
   UpdateContactResult,
   UpdateProfileInput,
@@ -277,6 +281,61 @@ export class AiTodoClient {
       {
         method: "DELETE",
       },
+    );
+  }
+
+  listCompanies(
+    params: { q?: string; includeArchived?: boolean } = {},
+  ): Promise<ApiResponse<CompanyListResult>> {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.includeArchived) search.set("include_archived", "true");
+    const query = search.toString();
+    return this.request<CompanyListResult>(
+      `/v1/companies${query ? `?${query}` : ""}`,
+    );
+  }
+
+  createCompany(
+    input: CreateCompanyInput,
+  ): Promise<ApiResponse<CompanyDetailResult>> {
+    return this.request<CompanyDetailResult>("/v1/companies", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  updateCompany(
+    companyId: string,
+    input: UpdateCompanyInput,
+  ): Promise<ApiResponse<CompanyDetailResult>> {
+    return this.request<CompanyDetailResult>(
+      `/v1/companies/${encodeURIComponent(companyId)}`,
+      { method: "PATCH", body: JSON.stringify(input) },
+    );
+  }
+
+  archiveCompany(companyId: string): Promise<ApiResponse<CompanyDetailResult>> {
+    return this.request<CompanyDetailResult>(
+      `/v1/companies/${encodeURIComponent(companyId)}/archive`,
+      { method: "POST" },
+    );
+  }
+
+  restoreCompany(companyId: string): Promise<ApiResponse<CompanyDetailResult>> {
+    return this.request<CompanyDetailResult>(
+      `/v1/companies/${encodeURIComponent(companyId)}/restore`,
+      { method: "POST" },
+    );
+  }
+
+  mergeCompany(
+    companyId: string,
+    targetCompanyId: string,
+  ): Promise<ApiResponse<CompanyDetailResult>> {
+    return this.request<CompanyDetailResult>(
+      `/v1/companies/${encodeURIComponent(companyId)}/merge`,
+      { method: "POST", body: JSON.stringify({ targetCompanyId }) },
     );
   }
 

@@ -38,6 +38,7 @@ export interface ContactSummary {
   displayName: string;
   nickname?: string;
   company?: string;
+  companyId?: EntityId;
   title?: string;
   primaryEmail?: string;
   primaryPhone?: string;
@@ -71,6 +72,7 @@ export interface CreateContactInput {
   handle?: string;
   nickname?: string;
   company?: string;
+  companyId?: EntityId | null;
   title?: string;
   notes?: string;
   methods?: ContactMethodInput[];
@@ -103,6 +105,7 @@ export interface UpdateContactInput {
   handle?: string;
   nickname?: string;
   company?: string;
+  companyId?: EntityId | null;
   title?: string;
   notes?: string;
   methods?: ContactMethodInput[];
@@ -116,6 +119,30 @@ export interface UpdateContactResult {
 export interface DeleteContactResult {
   id: EntityId;
   deleted: boolean;
+}
+
+export type CompanyStatus = "active" | "archived" | "merged";
+
+export interface CompanySummary {
+  id: EntityId;
+  name: string;
+  status: CompanyStatus;
+  contactCount: number;
+  mergedIntoId?: EntityId;
+}
+
+export interface CompanyListResult {
+  items: CompanySummary[];
+  totalCount: number;
+}
+export interface CompanyDetailResult {
+  company: CompanySummary;
+}
+export interface CreateCompanyInput {
+  name: string;
+}
+export interface UpdateCompanyInput {
+  name: string;
 }
 
 export interface CreateApiTokenInput {
