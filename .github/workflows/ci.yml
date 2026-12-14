@@ -41,7 +41,7 @@ jobs:
   scan-node:
     needs: [scan-secrets]
 
-    name: "1-scan · Node typecheck & lint"
+    name: "1-scan · Node typecheck, lint & format"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -56,6 +56,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm --filter @xiaolinstar/ai-todo-cli build
       - run: pnpm mcp:build
       - run: pnpm mcp:smoke
