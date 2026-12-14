@@ -97,7 +97,7 @@ PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:$H
 [小程序 / 移动端] → xiaolin-gateway → ai-todo-api (Docker) → PostgreSQL / Redis
 ```
 
-- 生产域名 `xingxiaolin.cn` 不在小程序源码硬编码
+- 微信「合法域名」白名单在公众平台后台配置，不写进小程序源码；API 基址常量集中在 `apps/miniapp/miniprogram/lib/config.ts`，按微信 `envVersion` 分流（develop / trial / release）
 - 真实小程序 AppID、上传密钥不入库
 
 ## CI/CD

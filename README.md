@@ -28,8 +28,11 @@ docs/
 pnpm install --frozen-lockfile  # 安装依赖并初始化 Husky hooks
 pnpm typecheck                  # 类型检查
 pnpm lint                       # 静态检查
+pnpm format:check               # 格式检查（prettier，与 CI scan-node 一致）
 pnpm build                      # 构建项目
 ```
+
+格式问题用 `pnpm format` 自动修复（小程序侧另有 `pnpm check:wechat`，已含 `format:check`）。
 
 本地 Git hooks（pre-commit：gitleaks + lint-staged；commit-msg：commitlint）详见
 [docs/developer-guide.md §本地 Git hooks](docs/developer-guide.md#本地-git-hooks首次拉代码)。

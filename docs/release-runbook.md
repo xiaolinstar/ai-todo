@@ -114,15 +114,22 @@ docker compose up -d
 
 详见 [ci-cd.md](./ci-cd.md)。CI 产出 `deploy-manifest`（含 API 镜像 digest 指纹）；CD 仅手动触发，消费指定 CI run 的制品，并在 VPS 上 **优先 pull GHCR 镜像**（`deploy_mode=auto` 时 pull 失败会自动 `compose build`）。手动 CD 可选 `deploy_mode`：`auto` / `pull` / `server-build`。
 
-### Secrets（ai-todo 仓库）
+### L2 部署配置（GitHub Environments）
 
-| Secret            | 说明                                                     |
-| ----------------- | -------------------------------------------------------- |
-| `DEPLOY_HOST`     | VPS IP                                                   |
-| `DEPLOY_USER`     | SSH 用户名                                               |
-| `DEPLOY_SSH_KEY`  | SSH **私钥全文**（不是登录密码）                         |
-| `DEPLOY_PASSWORD` | 可选：SSH 登录密码（与私钥二选一）                       |
-| `DEPLOY_PATH`     | 可选；服务器仓库路径，默认 `$HOME/AgentProjects/ai-todo` |
+仓库级**没有** Secrets / Variables；部署配置全部在 GitHub Environment（`staging` / `production` / `production-k8s`），键名相同、值按部署面不同。完整清单与同步流程见 [env/github-environments.md](./env/github-environments.md)，L0 模板见 `docs/env/github/<environment>/`。
+
+| 键                  | 类型     | 说明                                                                     |
+| ------------------- | -------- | ------------------------------------------------------------------------ |
+| `DEPLOY_HOST`       | Variable | VPS IP                                                                   |
+| `DEPLOY_USER`       | Variable | SSH 用户名                                                               |
+| `DEPLOY_PORT`       | Variable | 可选；默认 22                                                            |
+| `DEPLOY_PATH`       | Variable | 可选；服务器仓库路径，默认 `$HOME/AgentProjects/ai-todo`                 |
+| `DEPLOY_PASSWORD`   | Secret   | SSH 登录密码（当前默认）                                                 |
+| `DEPLOY_SSH_KEY`    | Secret   | 可选：SSH **私钥全文**（不是登录密码）；与密码二选一，同时存在时优先密钥 |
+| `CD_PUBLIC_API_URL` | Variable | 公网 API 基址，部署后拨测                                                |
+| `CD_SMOKE_PAT`      | Secret   | 可选：需登录态的黑盒检查                                                 |
+
+**不要**把 `DEPLOY_*` 放回仓库级：ai-todo 属于 dev-standards 的 `application` 类，L2 作用域是 GitHub Environment（ADR-0009）。
 
 验证：
 

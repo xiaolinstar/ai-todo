@@ -28,7 +28,7 @@ CI 与 CD 通过 **`deploy-manifest.json` 制品 + `sha256` 指纹** 关联，�
 
 Git tag 在 CD 中只作为 **`release_tag` 输入参数 / 版本锚点**：workflow 会解析 tag → commit → 该 commit 的成功 CI → `deploy-manifest`。不要把 tag push 作为 CD 触发器，否则 tag 创建可能早于 CI `publish-manifest` 完成，导致 CD 找不到可部署 manifest；也可能绕过 staging / 小程序体验版 / 人工晋升节奏。
 
-后续可采用更严格的特性分支 + PR 模式：从最新 `main` 分出 feature 分支，PR 到 `main`，通过 CI 后 squash merge，并在 GitHub 设置 main 保护分支，只允许 PR 合并。当前一人开发阶段允许主干直接提交，但 CD 仍需手动确认后执行。
+`main` 已开启分支保护（GitHub Settings → Branches）：5 个门禁 job 为**必需状态检查**——`0-scan · Secret scan (gitleaks)`、`1-scan · Node typecheck, lint & format`、`1-scan · Miniapp typecheck`、`1-scan · API ruff`、`3-test · API pytest`；`strict=false`（不要求分支与 `main` 同步），不要求 PR 审批，不允许 force push / 删除分支。当前**管理员可绕过**（`enforce_admins=false`），所以一人开发阶段仍可直推 `main`；非 admin 只能走 PR 且 CI 全绿才能合并。要强制 PR 流程时，在保护规则里打开 "Do not allow bypassing the above settings"。CD 仍需手动确认后执行。
 
 `gh pr merge <PR_NUMBER> --squash` 的作用是让 GitHub 在远端把 PR 合并进 `main`。合并后远端 `main` 产生新 commit，从而触发 main CI。本地开发者随后执行：
 
@@ -50,7 +50,7 @@ git pull origin main
 
 ```text
 Phase 1 · scan (并行)
-  scan-node      → pnpm typecheck / lint / deploy-manifest 工具自检
+  scan-node      → pnpm typecheck / lint / format:check / deploy-manifest 工具自检
   scan-miniapp   → typecheck + 目录结构
   scan-api       → ruff / Alembic migration guardrail
 
@@ -168,35 +168,36 @@ CD 部署前会执行 `scripts/ci/verify_deploy_manifest.py` 校验指纹未被�
 
 `resolve-manifest` 在选 staging 时若 Environment 未配置会打出 warning。
 
-### Secret 清单（按存放位置）
+### L2 清单（GitHub Environments）
 
-**推荐**：`staging` 与 `production-k8s` 各自在 GitHub Environment 中配置 `DEPLOY_*`、`CD_PUBLIC_API_URL` / `CD_LOCAL_HEALTH_URL`；勿让两环境共用同一 VPS 除非刻意为之。
+**现状：仓库级没有任何 Secrets / Variables。** 部署配置全部在三个 GitHub Environment 里，键名相同、值按部署面不同：
 
-#### A. GitHub Secrets（Actions 用，不在 VPS 上配置）
+| GitHub Environment | 用途                                                  | 当前配置                                                                                       |
+| ------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `staging`          | Compose CD（`CD` workflow，`environment=staging`）    | Variables `DEPLOY_*`、`CD_PUBLIC_API_URL`、`DEPLOY_BACKEND`、`K8S_*`；Secret `DEPLOY_PASSWORD` |
+| `production-k8s`   | 当前生产发布入口（`CD (K8s)` / `DB Migration (K8s)`） | 同上 + `CD_LOCAL_HEALTH_URL`；Secret `DEPLOY_PASSWORD`                                         |
+| `production`       | 旧 Compose 生产 / 回退参考，不作为当前发布入口        | 同 staging；Secrets `DEPLOY_PASSWORD`、`CD_SMOKE_PAT`                                          |
 
-旧 Compose CD 里带 `environment: production` 的 Job **同时可读**。当前生产发布入口已迁到 `CD (K8s)` / `production-k8s`，该旧环境只作为历史兼容和回退参考：
+**不要**把 `DEPLOY_*` 放回仓库级 Secrets / Variables：ai-todo 属于 dev-standards 的 `application` 类，L2 作用域是 GitHub Environment（ADR-0009）。真源与同步流程见 [env/github-environments.md](./env/github-environments.md)，L0 模板见 `docs/env/github/<environment>/{variables,secrets}.env.example`。
 
-1. **Environment `production` 的 Secrets**（同名时优先）
-2. **Repository secrets**（仓库级，你原来的 `DEPLOY_*` 放这里即可）
+#### A. GitHub Environment（Actions 用，不在 VPS 上配置）
 
-**推荐（与现状兼容，无需迁移旧密钥）：**
+| 键                                                      | 类型              | 必填   | 说明                                                 |
+| ------------------------------------------------------- | ----------------- | ------ | ---------------------------------------------------- |
+| `DEPLOY_HOST`                                           | Variable          | 是     | VPS IP 或 SSH 主机名                                 |
+| `DEPLOY_USER`                                           | Variable          | 是     | SSH 用户名                                           |
+| `DEPLOY_PORT`                                           | Variable          | 否     | 默认 22                                              |
+| `DEPLOY_PATH`                                           | Variable          | 否     | 默认 `$HOME/AgentProjects/ai-todo`                   |
+| `DEPLOY_PASSWORD`                                       | Secret            | 二选一 | SSH 登录密码（当前默认）                             |
+| `DEPLOY_SSH_KEY`                                        | Secret            | 二选一 | SSH 私钥全文；同时存在时优先密钥                     |
+| `DEPLOY_BACKEND`                                        | Variable          | 是     | `compose` / `k8s`                                    |
+| `CD_PUBLIC_API_URL`                                     | Variable          | 是     | 公网 API 基址，如 `https://xingxiaolin.cn`           |
+| `CD_LOCAL_HEALTH_URL`                                   | Variable          | 否     | 切流前的本机探活（K8s NodePort 等）；Compose 留空    |
+| `K8S_OVERLAY` / `K8S_NAMESPACE` / `K8S_REGISTRY_MIRROR` | Variable          | k8s 时 | `DEPLOY_BACKEND=k8s` 时读取                          |
+| `GHCR_DEPLOY_USER` / `GHCR_DEPLOY_TOKEN`                | Variable / Secret | 否     | 私有 GHCR 才需要；未配置时用 `github.token`          |
+| `CD_SMOKE_PAT`                                          | Secret            | 否     | 需登录态的 post-deploy 黑盒（`/v1/me`、`/v1/today`） |
 
-| Secret                  | 必填            | 建议存放                                 | 说明                                       |
-| ----------------------- | --------------- | ---------------------------------------- | ------------------------------------------ |
-| `DEPLOY_HOST`           | 是              | **Repository**（保持现状）               | VPS IP 或 SSH 主机名                       |
-| `DEPLOY_USER`           | 是              | **Repository**                           | SSH 用户名                                 |
-| `DEPLOY_SSH_KEY`        | 二选一          | **Repository**                           | 与 `DEPLOY_PASSWORD` 二选一                |
-| `DEPLOY_PASSWORD`       | 二选一          | **Repository**                           | SSH 密码                                   |
-| `DEPLOY_PORT`           | 否              | Repository                               | 默认 22                                    |
-| `DEPLOY_PATH`           | 否              | Repository                               | 默认 `$HOME/AgentProjects/ai-todo`         |
-| `GHCR_DEPLOY_TOKEN`     | 否              | Repository                               | 私有 GHCR 才需要                           |
-| `GHCR_DEPLOY_USER`      | 否              | Repository                               | 配合 PAT                                   |
-| **`CD_PUBLIC_API_URL`** | **是**（新 CD） | **Environment production** 或 Repository | 公网 API 基址，如 `https://xingxiaolin.cn` |
-| **`CD_SMOKE_PAT`**      | 否              | **Environment production** 或 Repository | 黑盒：`/v1/me`、`/v1/today`                |
-
-只把 **新增 2 个** 放在 Environment `production` 完全够用；**不必**把 `DEPLOY_*` 搬进 Environment。
-
-若同名 Secret 在 Repository 与 Environment **各有一份**，Environment 会覆盖 Repository——避免重复定义同名键。
+workflow 对 `DEPLOY_HOST` / `DEPLOY_USER` / `DEPLOY_PORT` / `DEPLOY_PATH` / `CD_PUBLIC_API_URL` 写的是 `vars.X || secrets.X`，历史遗留的 Secret 仍可读，但**新配置一律用 Variable**。同名键在 Environment 与仓库级各有一份时 Environment 覆盖仓库级——不要在两处重复定义。
 
 `CD_PUBLIC_API_URL` / `CD_SMOKE_PAT` **不要**写入 VPS 的 `.env.production`。
 
@@ -225,11 +226,11 @@ CD 在部署前运行 `classify-release`：读取目标环境公网 `/v1/health`
 
 ## CD 与多环境
 
-| 环境           | GitHub Environment | 触发方式                                      | Secrets                                    |
-| -------------- | ------------------ | --------------------------------------------- | ------------------------------------------ |
-| **staging**    | `staging`          | `CD` workflow，选择 staging                   | 在 Environment 中配置独立 `DEPLOY_*`       |
-| **production** | `production-k8s`   | `CD (K8s)` workflow                           | `DEPLOY_*`、`K8S_*`、`CD_LOCAL_HEALTH_URL` |
-| production old | `production`       | Compose 旧生产 / 回退参考，不作为当前发布入口 | 历史 `DEPLOY_*`、`GHCR_DEPLOY_*`           |
+| 环境           | GitHub Environment | 触发方式                                      | L2（Environment 内）                                                         |
+| -------------- | ------------------ | --------------------------------------------- | ---------------------------------------------------------------------------- |
+| **staging**    | `staging`          | `CD` workflow，选择 staging                   | Variables `DEPLOY_*`、`CD_PUBLIC_API_URL`、`K8S_*`；Secret `DEPLOY_PASSWORD` |
+| **production** | `production-k8s`   | `CD (K8s)` workflow                           | 同上 + `CD_LOCAL_HEALTH_URL`                                                 |
+| production old | `production`       | Compose 旧生产 / 回退参考，不作为当前发布入口 | 同 staging；Secrets `DEPLOY_PASSWORD`、`CD_SMOKE_PAT`                        |
 
 API 运行时环境文件按 `.env` → `.env.local/.env.staging/.env.production` 顺序加载，环境专属文件覆盖公共默认值。模板与 `gh secret set --env ...` 示例见 [env/README.md](./env/README.md)。
 
@@ -237,27 +238,37 @@ API 运行时环境文件按 `.env` → `.env.local/.env.staging/.env.production
 
 定期公网存活检查由 xiaolin-gateway 的 `uptime.yml` 负责（`GET /healthz`）。本仓库的 CD `post-deploy-verify` 仍在每次部署后验收 `/v1/health` 与 `/v1/health/db`。详见 [ops-observability.md](./ops-observability.md)。
 
-**手动触发 CD**（workflow_dispatch）时若缺少 secrets，仍会 **失败并提示**，避免误以为已部署。
+**手动触发 CD**（workflow_dispatch）时若缺少部署配置，`scripts/cd/check-deploy-config.mjs` 会 **失败并提示**，避免误以为已部署。
 
-启用 Compose `CD` 前，在 GitHub **Settings → Secrets and variables → Actions**（仓库级即可；staging 推荐放在 Environment `staging`）配置：
+启用 Compose `CD` 前，在**目标 GitHub Environment**（`staging` / `production`；不是仓库级）配置：
 
-| Secret              | 说明                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `DEPLOY_HOST`       | VPS IP 或域名                                                                         |
-| `DEPLOY_USER`       | SSH 用户名（如 `root` / `ubuntu`）                                                    |
-| `DEPLOY_SSH_KEY`    | **SSH 私钥全文**（`-----BEGIN ... PRIVATE KEY-----`），**不是**登录密码               |
-| `DEPLOY_PASSWORD`   | 可选：若不用密钥，填 SSH **登录密码**（二选一，优先密钥）                             |
-| `DEPLOY_PATH`       | 可选：服务器上仓库路径，默认 `$HOME/AgentProjects/ai-todo`                            |
-| `GHCR_DEPLOY_TOKEN` | 可选：自定义拉取 GHCR 镜像的 PAT；未配置时 CD 使用本次 workflow 的短期 `github.token` |
+| 键                  | 类型     | 说明                                                                                            |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `DEPLOY_HOST`       | Variable | VPS IP 或域名                                                                                   |
+| `DEPLOY_USER`       | Variable | SSH 用户名（如 `ubuntu`）                                                                       |
+| `DEPLOY_PORT`       | Variable | 可选，默认 22                                                                                   |
+| `DEPLOY_PATH`       | Variable | 可选：服务器上仓库路径，默认 `$HOME/AgentProjects/ai-todo`                                      |
+| `DEPLOY_PASSWORD`   | Secret   | SSH **登录密码**（当前默认）                                                                    |
+| `DEPLOY_SSH_KEY`    | Secret   | 可选：**SSH 私钥全文**（`-----BEGIN ... PRIVATE KEY-----`），**不是**登录密码；二选一，优先密钥 |
+| `GHCR_DEPLOY_TOKEN` | Secret   | 可选：自定义拉取 GHCR 镜像的 PAT；未配置时 CD 使用本次 workflow 的短期 `github.token`           |
+
+设置方式（GitHub Settings → Environments，或 CLI）：
+
+```bash
+gh variable set DEPLOY_HOST --env staging --body <vps-ip>
+gh secret set DEPLOY_PASSWORD --env staging
+```
+
+本地 IaC 同步（`~/.config/xiaolinstar/ai-todo/github/<environment>/`）见 [env/github-environments.md](./env/github-environments.md)。
 
 若曾把服务器密码误填进 `DEPLOY_SSH_KEY`，请 **删除该 Secret**，改用 `DEPLOY_PASSWORD` 存密码，或按下方生成专用部署密钥。
 
-**推荐：部署专用 SSH 密钥**（在本地执行一次）：
+**备选：部署专用 SSH 密钥**（在本地执行一次）：
 
 ```bash
 ssh-keygen -t ed25519 -C "github-actions-ai-todo" -f ~/.ssh/ai_todo_deploy -N ""
 cat ~/.ssh/ai_todo_deploy.pub   # 追加到服务器 ~/.ssh/authorized_keys
-# GitHub Secret DEPLOY_SSH_KEY ← 粘贴 ~/.ssh/ai_todo_deploy 私钥全文
+# GitHub Environment Secret DEPLOY_SSH_KEY ← 粘贴 ~/.ssh/ai_todo_deploy 私钥全文
 ```
 
 Compose `CD` 手动参数：
@@ -452,7 +463,7 @@ env:
 
 ```bash
 # 等同 CI scan + build + test
-pnpm typecheck && pnpm lint && pnpm typecheck:wechat && pnpm check:wechat
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm typecheck:wechat && pnpm check:wechat
 cd apps/api && python3 -m ruff check src tests && python3 -m pytest -q
 cd apps/api && python3 scripts/check_alembic_migrations.py
 pnpm --filter "./packages/*" --filter "@xiaolinstar/ai-todo-cli" -r build
