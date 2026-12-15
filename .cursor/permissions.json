@@ -41,7 +41,7 @@
     "block_instructions": [
       "Do not auto-run git push, git commit, pnpm publish, docker push, deploy scripts, or rm -rf without explicit user request and approval.",
       "Do not auto-run commands that modify production databases or remote infrastructure.",
-      "Do not edit gitignored env files (.env, .env.production, etc.) or ~/.config/xiaolinstar/; only *.example and docs/env/ in repos.",
+      "Never read or edit ~/.config/xiaolinstar/** (Agent forbidden zone). Do not cat/less/open those files; do not run sync-github, init-github-env, or env check --github. Only *.example and docs/env/ in repos. User fills secrets and runs sync.sh in their own terminal.",
       "Do not auto-run CD deploy, docker push, or miniapp upload against production."
     ]
   }

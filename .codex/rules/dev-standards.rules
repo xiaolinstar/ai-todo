@@ -73,4 +73,28 @@ prefix_rule(pattern = ["vim",".env"], decision = "forbidden", justification = "d
 
 prefix_rule(pattern = ["nano",".env"], decision = "forbidden", justification = "dev-standards deny tier")
 
+prefix_rule(pattern = ["cat","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["less","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["more","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["head","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["tail","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["bat","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["rg","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["grep","~/.config/xiaolinstar"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["sync.sh","env","sync-github"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["sync.sh","env","init-github-env"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["sync-github-env.mjs"], decision = "forbidden", justification = "dev-standards deny tier")
+
+prefix_rule(pattern = ["init-github-env.sh"], decision = "forbidden", justification = "dev-standards deny tier")
+
 prefix_rule(pattern = ["pnpm","publish"], decision = "forbidden", justification = "dev-standards deny tier")
