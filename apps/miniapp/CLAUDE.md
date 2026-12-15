@@ -82,13 +82,14 @@ apps/miniapp/
 
 ai-todo 的 miniapp 与 [wechat-mp.md](../../../../../dev-standards/playbook/wechat-mp.md) 有意的差异（保留现状即可，**不强制改**）：
 
-| 项              | ai-todo                           | wechat-mp.md                              |
-| --------------- | --------------------------------- | ----------------------------------------- |
-| 上传方式        | 微信开发者工具（手动）            | miniprogram-ci 上传（CI）                 |
-| 目录            | `lib/` 一个目录装所有平台层       | `services/` + `stores/` + `utils/` 分目录 |
-| AppID           | `touristid` 占位 + private config | 真实 appid + Secrets                      |
-| 组件复用        | 几乎没有（业务内嵌 pages）        | 业务通用组件放 `components/`              |
-| CI miniapp 阶段 | typecheck + build（**不上传**）   | dev 自动上传开发版                        |
+| 项              | ai-todo                                            | wechat-mp.md                              |
+| --------------- | -------------------------------------------------- | ----------------------------------------- |
+| 上传方式        | 微信开发者工具（手动）                             | miniprogram-ci 上传（CI）                 |
+| 目录            | `lib/` 一个目录装所有平台层                        | `services/` + `stores/` + `utils/` 分目录 |
+| AppID           | `touristid` 占位 + private config                  | 真实 appid + Secrets                      |
+| 组件复用        | 几乎没有（业务内嵌 pages）                         | 业务通用组件放 `components/`              |
+| CI miniapp 阶段 | typecheck + build（**不上传**）                    | dev 自动上传开发版                        |
+| CHANGELOG       | 手工维护 `docs/releases/`（release-please 已停用） | `CHANGELOG.md` 由 release-please 维护     |
 
 ## 跑起来（30 秒）
 
