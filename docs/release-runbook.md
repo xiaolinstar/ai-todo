@@ -8,7 +8,7 @@
 - 部署踩坑复盘：[deploy-troubleshooting.md](./deploy-troubleshooting.md)
 - 开发者手册：[developer-guide.md](./developer-guide.md)
 - 版本计划：[releases/versioning.md](./releases/versioning.md)
-- **Staging → Production 晋升策略**：[releases/staging-production-promotion.md](./releases/staging-production-promotion.md)
+- **现行流程（仅生产环境）**：[Prod-only 发布与微信推送停用](./releases/prod-only.md)
 - CI/CD（含 CD Secrets）：[ci-cd.md](./ci-cd.md)
 - `0.1.0` 内测上线规划：[releases/v0.1.0-plan.md](./releases/v0.1.0-plan.md)
 - `0.1.2` 内测稳定打磨规划：[releases/v0.1.2-plan.md](./releases/v0.1.2-plan.md)
@@ -23,10 +23,9 @@
 开发者 push main
     → CI（scan → build → test → publish deploy-manifest）
     → 打 tag vX.Y.Z
-    → 手动 CD staging（API 有变更时，填写 release_tag）→ https://staging.xingxiaolin.cn
-    → 小程序体验版 / 预览 / 真机调试验收（连 staging）
-    → 可选：提交微信审核（与 staging 浸泡并行）
-    → staging 达标后手动 CD (K8s) production-k8s（同 release_tag）→ https://xingxiaolin.cn
+    → 手动 CD (K8s) production-k8s（API 有变更时，填写 release_tag）
+    → 小程序体验版 / 真机验收（生产 API，专用测试账号）
+    → 提交微信审核
     → 审核通过后发布微信正式版（连 production）
 
 微信用户（正式版）
@@ -34,7 +33,7 @@
     → wx.login → POST /v1/auth/wechat/login
 ```
 
-完整策略与晋升门槛见 [staging-production-promotion.md](./releases/staging-production-promotion.md)。
+现行发布步骤以 [Prod-only 发布与微信推送停用](./releases/prod-only.md) 为准。本文其余 staging 步骤仅供历史参考。
 
 **生产域名**：正式 API 为 `https://xingxiaolin.cn`。`wodi.games` 仅过渡保留（旧版小程序未重新上传前）。CLI 用户请更新 `~/.ai-todo/settings.json` 的 `url`。
 

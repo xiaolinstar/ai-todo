@@ -56,17 +56,23 @@ class NotificationDeliveryService:
     def get_settings(self) -> NotificationSettings:
         preference = self._get_or_create_preference()
         return NotificationSettings(
-            wechat_enabled=preference.wechat_enabled,
-            default_reminder_enabled=preference.default_reminder_enabled,
+            wechat_enabled=settings.wechat_push_enabled and preference.wechat_enabled,
+            default_reminder_enabled=settings.wechat_push_enabled and preference.default_reminder_enabled,
             quiet_start=preference.quiet_start,
             quiet_end=preference.quiet_end,
-            wechat_reminder_template_id=settings.wechat_reminder_template_id,
+            wechat_reminder_template_id=(
+                settings.wechat_reminder_template_id if settings.wechat_push_enabled else None
+            ),
         )
 
     def update_settings(self, input_data: UpdateNotificationSettingsInput) -> NotificationSettings:
         preference = self._get_or_create_preference()
         updates = input_data.model_dump(exclude_unset=True)
         now = now_utc()
+
+        if not settings.wechat_push_enabled:
+            updates.pop("wechat_enabled", None)
+            updates.pop("default_reminder_enabled", None)
 
         if "wechat_enabled" in updates:
             preference.wechat_enabled = bool(updates["wechat_enabled"])
@@ -95,6 +101,9 @@ class NotificationDeliveryService:
         target_type: str | None,
         target_id: str | None,
     ) -> tuple[bool, NotificationDeliveryModel | None, int]:
+        if not settings.wechat_push_enabled:
+            return False, None, 0
+
         template_key = template_key.strip()
         template_id = template_id.strip()
         if not template_key or not template_id:
@@ -235,6 +244,8 @@ class NotificationDeliveryService:
         return delivery
 
     def sync_reminder_target(self, reminder: ReminderModel) -> None:
+        if not settings.wechat_push_enabled:
+            return
         deliveries = self._session.scalars(
             select(NotificationDeliveryModel).where(
                 NotificationDeliveryModel.user_id == self._user_id,
@@ -280,6 +291,8 @@ class NotificationDeliveryService:
         self._session.commit()
 
     def sync_calendar_event_target(self, event: CalendarEventModel) -> None:
+        if not settings.wechat_push_enabled:
+            return
         deliveries = self._session.scalars(
             select(NotificationDeliveryModel).where(
                 NotificationDeliveryModel.user_id == self._user_id,
@@ -425,6 +438,8 @@ class NotificationDispatchService:
         self._session = session
 
     def claim_due(self, *, limit: int) -> list[NotificationDeliveryModel]:
+        if not settings.wechat_push_enabled:
+            return []
         now = now_utc()
         due = self._session.scalars(
             select(NotificationDeliveryModel)

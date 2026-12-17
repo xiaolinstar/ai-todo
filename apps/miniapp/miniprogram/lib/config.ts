@@ -4,8 +4,8 @@ const PROFILE_SETUP_PREFIX = 'profileSetupSeen:';
 
 /** 生产环境 API（经 xiaolin-gateway 反代，宿主机 :8082） */
 export const PRODUCTION_API_URL = 'https://xingxiaolin.cn';
-/** 预发布 / 体验版 API（经 xiaolin-gateway 反代，宿主机 :8083） */
-export const STAGING_API_URL = 'https://staging.xingxiaolin.cn';
+/** Retain the old storage scope so legacy staging tokens cannot migrate to prod. */
+const LEGACY_STAGING_API_URL = 'https://staging.xingxiaolin.cn';
 /** 本地开发 API（经 xiaolin-gateway，HTTP :8880 → 宿主机 :8082） */
 export const LOCAL_API_URL = 'http://ai-todo-api.localhost:8880';
 
@@ -52,13 +52,7 @@ export function isDevtoolsSimulator(): boolean {
 
 /** Fixed API base for the current WeChat build (develop / trial / release). */
 export function getBuiltInApiUrl(): string {
-  if (isDevelopEnv()) {
-    return isDevtoolsSimulator() ? LOCAL_API_URL : STAGING_API_URL;
-  }
-  if (isTrialEnv()) {
-    return STAGING_API_URL;
-  }
-  return PRODUCTION_API_URL;
+  return isDevelopEnv() && isDevtoolsSimulator() ? LOCAL_API_URL : PRODUCTION_API_URL;
 }
 
 export function getDefaultApiUrl(): string {
@@ -76,27 +70,19 @@ function normalizeApiUrl(apiUrl: string): string {
   return trimmed;
 }
 
-/** trial/release 写入 storage 的固定远程地址；develop 模拟器不继承 staging/production。 */
+/** Recognize current and legacy remote addresses in stored configuration. */
 export function isCanonicalRemoteApiUrl(apiUrl: string): boolean {
   const url = normalizeApiUrl(apiUrl);
-  return url === PRODUCTION_API_URL || url === STAGING_API_URL;
+  return url === PRODUCTION_API_URL || url === LEGACY_STAGING_API_URL;
 }
 
-function resolveDevelopApiUrl(): string {
-  if (!isDevtoolsSimulator()) {
-    return STAGING_API_URL;
-  }
-  // 本地开发模拟器调试时，强制返回最新 LOCAL_API_URL 避免 storage 缓存失效问题
-  return LOCAL_API_URL;
-}
-
-/** Stable storage bucket per API base so trial/release/develop do not share tokens. */
+/** Stable storage bucket per API base to keep local and remote tokens separate. */
 export function getStorageScope(apiUrl: string): string {
   const url = normalizeApiUrl(apiUrl);
   if (!url || url === PRODUCTION_API_URL) {
     return 'production';
   }
-  if (url === STAGING_API_URL) {
+  if (url === LEGACY_STAGING_API_URL) {
     return 'staging';
   }
   if (url === LOCAL_API_URL) {
@@ -120,9 +106,6 @@ function readStorageString(key: string): string {
 }
 
 export function getEffectiveApiUrl(): string {
-  if (isDevelopEnv()) {
-    return resolveDevelopApiUrl();
-  }
   return getBuiltInApiUrl();
 }
 
@@ -177,9 +160,9 @@ function migrateLegacyStorage(apiUrl: string): void {
 
 /** Align apiUrl with the current WeChat build and migrate legacy flat storage keys. */
 export function syncRuntimeConfig(): AppConfig {
-  const apiUrl = isDevelopEnv() ? resolveDevelopApiUrl() : getBuiltInApiUrl();
-  wx.setStorageSync(STORAGE_API_URL, apiUrl);
+  const apiUrl = getEffectiveApiUrl();
   migrateLegacyStorage(apiUrl);
+  wx.setStorageSync(STORAGE_API_URL, apiUrl);
   const scope = getStorageScope(apiUrl);
   return {
     apiUrl,

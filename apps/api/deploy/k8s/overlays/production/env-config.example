@@ -7,3 +7,5 @@
 
 AI_TODO_ENVIRONMENT=production
 AI_TODO_ALLOW_DEV_AUTH=false
+# Set to false in both API and worker to pause WeChat push.
+# AI_TODO_WECHAT_PUSH_ENABLED=true

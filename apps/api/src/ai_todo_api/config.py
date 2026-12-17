@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     wechat_app_id: str | None = Field(default=None)
     wechat_app_secret: str | None = Field(default=None)
     wechat_reminder_template_id: str | None = Field(default=None)
+    wechat_push_enabled: bool = True
     rate_limit_enabled: bool = Field(default=True)
     rate_limit_wechat_login_per_minute: int = Field(default=10, ge=1)
     session_token_ttl_days: int = Field(default=30, ge=1)

@@ -8,7 +8,6 @@ on:
         type: choice
         options:
           - production
-          - staging
         default: production
       ci_run_id:
         description: Optional CI workflow run ID for rollback or explicit deploy. Leave empty for normal tag-based release.

@@ -59,6 +59,38 @@ def test_wechat_subscription_accept_creates_delivery(client):
     assert items[0]["targetTitle"] == "测试微信提醒"
 
 
+def test_paused_wechat_push_preserves_legacy_reminder_writes(client, monkeypatch):
+    monkeypatch.setattr(
+        "ai_todo_api.modules.notifications.service.settings.wechat_push_enabled", False
+    )
+    settings = client.get("/v1/notifications/settings").json()["data"]["settings"]
+    assert settings["wechatEnabled"] is False
+    assert settings["wechatReminderTemplateId"] is None
+
+    response = client.post(
+        "/v1/reminders", json={"title": "旧版客户端", "wechatNotifyRequested": True}
+    )
+    assert response.status_code == 201
+    reminder_id = response.json()["data"]["reminder"]["id"]
+    response = client.post(
+        "/v1/notifications/wechat/subscription-result",
+        json={
+            "templateKey": "reminder_due",
+            "templateId": "tmpl_reminder",
+            "result": "accept",
+            "targetType": "reminder",
+            "targetId": reminder_id,
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["accepted"] is False
+    assert response.json()["data"]["deliveryId"] is None
+    status = client.get(
+        f"/v1/notifications/status?target_type=reminder&target_id={reminder_id}"
+    )
+    assert status.json()["data"]["items"] == []
+
+
 def test_wechat_subscription_reject_does_not_create_delivery(client):
     due_at = (now_utc() + timedelta(minutes=5)).isoformat()
     create_response = client.post(
